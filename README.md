@@ -78,7 +78,7 @@ The `dd` function which stands for "dump and die" , unlike the 2 prev functions 
 
 In case you dump for web (in browser) , the dumper will return "500 Server Error" HTTP status code.
 
-### `dump_tp_file($filePath, ...$vars)` Function
+### `dump_to_file($filePath, ...$vars)` Function
 
 Dump to file accept one mandatory argument before you path you variables for the dump. And the argument is the full path to the dump file.
 
