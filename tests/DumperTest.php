@@ -9,7 +9,25 @@ use VarDumper\Dumper;
 class DumperTest extends TestCase
 {
     /**
-     * ModelTest TearDown
+     * DumperTest SetUp
+     *
+     * @return void
+     */
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        // create output files
+        if (!is_dir(__DIR__ . '/output')) {
+            mkdir(__DIR__ . '/output');
+        }
+
+        touch(__DIR__ . '/output/file.txt');
+        touch(__DIR__ . '/output/file.json');
+    }
+
+    /**
+     * DumperTest TearDown
      *
      * @return void
      */
@@ -22,9 +40,18 @@ class DumperTest extends TestCase
             unlink(__DIR__ . '/../memory');
         }
 
-        // clear output files
-        file_put_contents(__DIR__ . "/output/file.txt", "");
-        file_put_contents(__DIR__ . "/output/file.json", "");
+        // remove output files
+        if (file_exists(__DIR__ . '/output/file.txt')) {
+            unlink(__DIR__ . '/output/file.txt');
+        }
+
+        if (file_exists(__DIR__ . '/output/file.json')) {
+            unlink(__DIR__ . '/output/file.json');
+        }
+
+        if (is_dir(__DIR__ . '/output')) {
+            rmdir(__DIR__ . '/output');
+        }
     }
 
     /**
