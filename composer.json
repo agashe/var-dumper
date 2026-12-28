@@ -1,13 +1,17 @@
 {
     "name": "agashe/var-dumper",
     "description": "Better alternative to var_dump function in PHP",
-	"keywords": ["debug", "dump", "dumper", "debugging"],
+	"keywords": ["php", "debug", "dump", "dumper", "debugging"],
     "type": "library",
 	"license": "MIT",
+    "support": {
+        "source": "https://github.com/agashe/var-dumper",
+        "issues": "https://github.com/agashe/var-dumper/issues"
+    },
     "authors": [
         {
             "name": "Mohamed Yousef",
-            "email": "engineer.mohamed.yossef@gmail.com"
+            "email": "mohamed.yousef@sigmaphp.com"
         }
     ],
     "autoload": {
@@ -18,8 +22,10 @@
             "src/helpers/functions.php"
         ]
     },
-    "require-dev": {
-        "phpunit/phpunit": "^9.5"
+    "require": {
+        "php": ">=8.0"
     },
-    "require": {}
+    "require-dev": {
+        "phpunit/phpunit": "^9 || ^11 || ^13"
+    }
 }
