@@ -29,11 +29,11 @@ class DumperTest extends TestCase
 
     /**
      * Select output type and print the value according to.
-     * 
+     *
      * @param string $outputType
-     * @return object
+     * @return callable
      */
-    private function getDumpFunction($outputType)
+    private function getDumpFunction(string $outputType): callable
     {
         $output = '';
         $file = '';
@@ -60,12 +60,12 @@ class DumperTest extends TestCase
 
     /**
      * Loop throw set of lines and check if all are matches.
-     * 
+     *
      * @param string $results
      * @param string $validResults
      * @return bool
      */
-    private function checkResults($results, $validResults)
+    private function checkResults(string $results, string $validResults): bool
     {
         $validResults = explode("\n", $validResults);
         $results = explode("\n", $results);
@@ -108,7 +108,7 @@ class DumperTest extends TestCase
      * @param object $dumper
      * @return void
      */
-    private function runDumper($dumper)
+    private function runDumper(object $dumper): void
     {
         // basic
         $hello = "world";
@@ -171,7 +171,7 @@ class DumperTest extends TestCase
                 }
             }
         );
-        
+
         $dumper(
             new class
             {
@@ -214,10 +214,9 @@ class DumperTest extends TestCase
     /**
      * Test dump data to CLI output.
      *
-     * @runInSeparateProcess
      * @return void
      */
-    public function testDumpCli()
+    public function testDumpCli(): void
     {
         ob_start();
 
@@ -225,7 +224,7 @@ class DumperTest extends TestCase
 
         $this->assertTrue(
             $this->checkResults(
-                ob_get_clean(), 
+                ob_get_clean(),
                 file_get_contents(__DIR__ . "/results/cli.txt")
             )
         );
@@ -234,10 +233,9 @@ class DumperTest extends TestCase
     /**
      * Test dump data to Web output.
      *
-     * @runInSeparateProcess
      * @return void
      */
-    public function testDumpWeb()
+    public function testDumpWeb(): void
     {
         ob_start();
 
@@ -245,7 +243,7 @@ class DumperTest extends TestCase
 
         $this->assertTrue(
             $this->checkResults(
-                ob_get_clean(), 
+                ob_get_clean(),
                 file_get_contents(__DIR__ . "/results/web.html")
             )
         );
@@ -254,10 +252,9 @@ class DumperTest extends TestCase
     /**
      * Test dump data to a file.
      *
-     * @runInSeparateProcess
      * @return void
      */
-    public function testDumpFile()
+    public function testDumpFile(): void
     {
         $this->runDumper($this->getDumpFunction('file'));
 
@@ -272,10 +269,9 @@ class DumperTest extends TestCase
     /**
      * Test dump data to a json file.
      *
-     * @runInSeparateProcess
      * @return void
      */
-    public function testDumpJsonFile()
+    public function testDumpJsonFile(): void
     {
         $this->runDumper($this->getDumpFunction('json'));
 
@@ -290,10 +286,9 @@ class DumperTest extends TestCase
     /**
      * Test dumper will throw exception if output type is invalid.
      *
-     * @runInSeparateProcess
      * @return void
      */
-    public function testDumperWillThrowExceptionIfOutputTypeIsInvalid()
+    public function testDumperWillThrowExceptionIfOutputTypeIsInvalid(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -303,10 +298,9 @@ class DumperTest extends TestCase
     /**
      * Test dumper will throw exception if no variables were provided.
      *
-     * @runInSeparateProcess
      * @return void
      */
-    public function testDumperWillThrowExceptionIfNoVariablesWereProvided()
+    public function testDumperWillThrowExceptionIfNoVariablesProvided(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
@@ -316,62 +310,60 @@ class DumperTest extends TestCase
     /**
      * Test dumper will throw exception if the dump file is not found.
      *
-     * @runInSeparateProcess
      * @return void
      */
-    public function testDumperWillThrowExceptionIfTheDumpFileIsNotFound()
+    public function testDumperWillThrowExceptionIfTheDumpFileIsNotFound(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
         dump_to_file("unknown_file");
     }
-    
+
     /**
      * Test complex cases.
      *
-     * @runInSeparateProcess
      * @return void
      */
-    public function testComplexCases()
+    public function testComplexCases(): void
     {
         ob_start();
 
         $foo1 = new class {
             private \PDO $bar;
         };
-        
+
         $foo2 = new class {
             private $bar;
         };
-        
+
         $foo3 = new class {
             private $bar = 5;
         };
-        
+
         $foo4 = new class {
             private int $bar;
         };
-        
+
         $foo5 = new class {
             private int $bar = 5;
         };
-        
+
         $foo6 = new class {
             public \PDO $bar;
         };
-        
+
         $foo7 = new class {
             public $bar;
         };
-        
+
         $foo8 = new class {
             public $bar = 5;
         };
-        
+
         $foo9 = new class {
             public int $bar;
         };
-        
+
         $foo10 = new class {
             public int $bar = 5;
         };
@@ -389,7 +381,7 @@ class DumperTest extends TestCase
 
         $this->assertTrue(
             $this->checkResults(
-                ob_get_clean(), 
+                ob_get_clean(),
                 file_get_contents(__DIR__ . "/results/complex.txt")
             )
         );
