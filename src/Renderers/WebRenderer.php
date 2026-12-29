@@ -1,21 +1,21 @@
 <?php
 
-namespace VarDumper\Handlers;
+namespace VarDumper\Renderers;
+
+use VarDumper\Interfaces\RendererInterface;
 
 /**
- * Web Handler Class
+ * Web Renderer Class
  */
-class WebHandler extends BaseHandler
+class WebRenderer implements RendererInterface
 {
     /**
-     * ANSI Color Codes.
-     * 
-     * Source : https://en.wikipedia.org/wiki/ANSI_escape_code#Colors
+     * CSS Colors.
      */
     private $colors = [
         'header' => 'darkorange',
         'group' => 'gold',
-        'type' => 'royalblue', 
+        'type' => 'royalblue',
         'value' => 'lightgreen',
         'arrow' => 'darkcyan',
         'border' => 'darkslategray',
@@ -24,10 +24,11 @@ class WebHandler extends BaseHandler
 
     /**
      * Render the final output.
-     * 
+     *
+     * @param array $output
      * @return void
      */
-    public function flush()
+    public function flush(array $output)
     {
         $lineStyle = [
             'background-color: ' . $this->colors['background'],
@@ -49,16 +50,16 @@ class WebHandler extends BaseHandler
         $key = '';
         $parent = '';
         $displayStyle = '';
-        
-        foreach ($this->output as $i => $line) {
+
+        foreach ($output as $i => $line) {
             // We do the following processing in case long html text !!
             if (strpos($line, '=> "') !== false) {
                 $parts = explode('=> "', $line, 2);
 
                 if (isset($parts[1])) {
                     $parts[1] = htmlentities(
-                        trim($parts[1], '"'), 
-                        ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 
+                        trim($parts[1], '"'),
+                        ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5,
                         'UTF-8'
                     );
 
@@ -66,10 +67,10 @@ class WebHandler extends BaseHandler
                     $line = implode('=>', $parts);
                 }
             }
-            
+
             // for the last line we add the border-bottom style
-            if ($i == (count($this->output) - 1)) {
-                $lineStyle[] = 'border-bottom: 5px solid ' . 
+            if ($i == (count($output) - 1)) {
+                $lineStyle[] = 'border-bottom: 5px solid ' .
                     $this->colors['border'];
             }
 
@@ -77,7 +78,7 @@ class WebHandler extends BaseHandler
                 strpos($line, '=> []') !== false
             ) {
                 $line = $this->convertToHtml($line, $this->colors['group']);
-            } 
+            }
             else if (strpos($line, '=> {') !== false ||
                 strpos($line, '=> [') !== false
             ) {
@@ -97,7 +98,7 @@ class WebHandler extends BaseHandler
                 $blocks[] = $key;
 
                 // for folded lines we add the "display : none" style property
-                $displayStyle[] = (count($blocks) <= 2) ? 
+                $displayStyle[] = (count($blocks) <= 2) ?
                     'display: block' : 'display: none';
 
                 // set cursor to pointer for the open tag
@@ -113,26 +114,26 @@ class WebHandler extends BaseHandler
                 );
 
                 continue;
-            } 
+            }
             else if (trim($line) === '}' || trim($line) === ']') {
                 $line = $this->convertToHtml($line, $this->colors['group']);
                 $displayStyle = $lineStyle;
 
-                // we take the key before the current one as 
-                // parent for the closing bracket 
+                // we take the key before the current one as
+                // parent for the closing bracket
                 $parent = '';
                 if (isset($blocks[count($blocks) - 2])) {
                     $parent = $blocks[count($blocks) - 2];
                 }
 
-                if (isset($blocks[count($blocks) - 1])) {                    
-                    // for folded lines we add the "display : none" 
+                if (isset($blocks[count($blocks) - 1])) {
+                    // for folded lines we add the "display : none"
                     // style property
                     $displayStyle[] = (count($blocks) <= 2) ?
                         'display: block' : 'display: none';
 
                     $key = $blocks[count($blocks) - 1];
-                    
+
                     $this->print(
                         $line, // the html tag
                         $displayStyle, // the final style with all adjustments
@@ -147,14 +148,14 @@ class WebHandler extends BaseHandler
                     unset($blocks[count($blocks) - 1]);
                     $blocks = array_values($blocks);
 
-                    // get the last key , since we might be still  
+                    // get the last key , since we might be still
                     // looping in a parent block
                     $key = isset($blocks[count($blocks) - 1]) ?
                         $blocks[count($blocks) - 1] : '';
 
                     continue;
                 }
-            } 
+            }
             else if (strpos($line, '=>') !== false) {
                 $parts = explode('=>', $line, 2);
 
@@ -184,14 +185,15 @@ class WebHandler extends BaseHandler
 
     /**
      * Add the log header to the output.
-     * 
+     *
+     * @param array $headerInfo
      * @return void
      */
-    public function header()
+    public function header(array $headerInfo)
     {
-        $header = $this->convertToHtml("[ {$this->headerInfo['logTime']} / " .
-            "{$this->headerInfo['fileName']} / " .
-            "{$this->headerInfo['lineNumber']} ]", 
+        $header = $this->convertToHtml("[ {$headerInfo['logTime']} / " .
+            "{$headerInfo['fileName']} / " .
+            "{$headerInfo['lineNumber']} ]",
             $this->colors['header']
         );
 
@@ -212,7 +214,7 @@ class WebHandler extends BaseHandler
 
     /**
      *  Wrap a text in <span> HTML tag with some color style.
-     * 
+     *
      * @param string $content
      * @param string $color
      * @return string
@@ -220,10 +222,10 @@ class WebHandler extends BaseHandler
     private function convertToHtml($content, $color = 'black')
     {
         $text = trim($content);
-        
+
         // handle long text by adding fold functionality
         if (strlen($text) > 150) {
-            $tag = "<span style=\"cursor: pointer\" data-html=\"true\" " . 
+            $tag = "<span style=\"cursor: pointer\" data-html=\"true\" " .
                 'data-text=' . $text . ' ' .
                 "onclick=\"toggleTextFold(this);\">" .
                 substr($text, 0, 150) . "...\"</span>";
@@ -237,8 +239,8 @@ class WebHandler extends BaseHandler
     }
 
     /**
-     *  Print text in a <pre> HTML tag with some inline style.
-     * 
+     * Print text in a <pre> HTML tag with some inline style.
+     *
      * @param string $content
      * @param array $style
      * @param string $key
@@ -248,10 +250,10 @@ class WebHandler extends BaseHandler
      * @return void
      */
     private function print(
-        $content, 
-        $style = [], 
-        $key = '', 
-        $parent = '', 
+        $content,
+        $style = [],
+        $key = '',
+        $parent = '',
         $control = false,
         $fold = false,
         $close = false,
@@ -271,17 +273,17 @@ class WebHandler extends BaseHandler
                     '>' . $content . '</pre>';
             } else {
                 if ($close) {
-                    print '<pre style="' . $inlineStyle . '" ' . 
+                    print '<pre style="' . $inlineStyle . '" ' .
                         'data-key="' . $key . '" ' .
                         'data-parent-key="' . $parent . '"' .
                         '>' . $content . '</pre>';
                 } else {
-                    print '<pre style="' . $inlineStyle . 
-                        '" data-parent-key="' . $key . '"' . '>' . 
+                    print '<pre style="' . $inlineStyle .
+                        '" data-parent-key="' . $key . '"' . '>' .
                         $content . '</pre>';
                 }
             }
-            
+
             return;
         }
 
@@ -289,9 +291,9 @@ class WebHandler extends BaseHandler
     }
 
     /**
-     * Print the JS script for folding objects , arrays 
+     * Print the JS script for folding objects , arrays
      * and long text .
-     * 
+     *
      * @return void
      */
     private function addControlScripts() {
@@ -301,7 +303,7 @@ class WebHandler extends BaseHandler
                     let key = el.getAttribute("data-key");
                     let next = el.nextElementSibling;
                     let loop = true;
-                    
+
                     while (loop) {
                         if (el.getAttribute("data-fold-to") == 'block') {
                             if (next.getAttribute("data-key") == key ||
@@ -312,7 +314,7 @@ class WebHandler extends BaseHandler
                                 if (!next.hasAttribute("data-key")) {
                                     next.style.display = 'none';
                                 } else {
-                                    if (next.getAttribute('data-parent-key') 
+                                    if (next.getAttribute('data-parent-key')
                                         == key
                                     ) {
                                         next.style.display = 'block';
@@ -340,7 +342,7 @@ class WebHandler extends BaseHandler
                         next = next.nextElementSibling
                     }
 
-                    el.setAttribute("data-fold-to", 
+                    el.setAttribute("data-fold-to",
                         el.getAttribute("data-fold-to") == 'block' ?
                         "none" : "block"
                     );
@@ -348,7 +350,7 @@ class WebHandler extends BaseHandler
 
                 function addUnderline(el) {
                     let node = (!el.childNodes[0].childNodes[1]) ?
-                        el.childNodes[0].childNodes[0] : 
+                        el.childNodes[0].childNodes[0] :
                         el.childNodes[0].childNodes[1];
 
                     node.style.textDecoration = 'underline';
@@ -357,18 +359,18 @@ class WebHandler extends BaseHandler
 
                 function removeUnderline(el) {
                     let node = (!el.childNodes[0].childNodes[1]) ?
-                        el.childNodes[0].childNodes[0] : 
+                        el.childNodes[0].childNodes[0] :
                         el.childNodes[0].childNodes[1];
-                    
+
                     node.style.textDecoration = 'none';
                 }
 
                 function toggleTextFold(el) {
                     let currentText = el.innerText.replaceAll('"', '');
 
-                    el.innerText = '"' + 
-                        el.getAttribute("data-text").replaceAll('"', '') + '"'; 
-                    el.setAttribute("data-text", 
+                    el.innerText = '"' +
+                        el.getAttribute("data-text").replaceAll('"', '') + '"';
+                    el.setAttribute("data-text",
                         currentText.replaceAll('"', ''));
                 }
             </script>

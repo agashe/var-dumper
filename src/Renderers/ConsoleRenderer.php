@@ -1,15 +1,17 @@
 <?php
 
-namespace VarDumper\Handlers;
+namespace VarDumper\Renderers;
+
+use VarDumper\Interfaces\RendererInterface;
 
 /**
  * Cli Handler Class
  */
-class CliHandler extends BaseHandler
+class ConsoleRenderer implements RendererInterface
 {
     /**
      * ANSI Color Codes.
-     * 
+     *
      * Source : https://en.wikipedia.org/wiki/ANSI_escape_code#Colors
      */
     private $colors = [
@@ -22,22 +24,23 @@ class CliHandler extends BaseHandler
 
     /**
      * Render the final output.
-     * 
+     *
+     * @param array $output
      * @return void
      */
-    public function flush()
+    public function flush(array $output)
     {
-        foreach ($this->output as $line) {
+        foreach ($output as $line) {
             if (strpos($line, '=> {') !== false ||
                 strpos($line, '=> [') !== false ||
                 $line === '}' ||
                 $line === ']'
             ) {
                 $this->print($line . "\n", $this->colors['group']);
-            } 
+            }
             else if (strpos($line, '=>') !== false) {
                 $parts = explode('=>', $line, 2);
-    
+
                 $this->print($parts[0], $this->colors['type']);
                 $this->print("=>", $this->colors['arrow']);
                 $this->print($parts[1] . "\n", $this->colors['value']);
@@ -46,28 +49,27 @@ class CliHandler extends BaseHandler
                 $this->print($line . "\n", $this->colors['value']);
             }
         }
-
-        $this->print("\n");
     }
 
     /**
      * Add the log header to the output.
-     * 
+     *
+     * @param array $headerInfo
      * @return void
      */
-    public function header()
+    public function header(array $headerInfo)
     {
         $this->print(
-            "[ {$this->headerInfo['logTime']} / " .
-            "{$this->headerInfo['fileName']} / " .
-            "{$this->headerInfo['lineNumber']} ] \n\n",
+            "[ {$headerInfo['logTime']} / " .
+            "{$headerInfo['fileName']} / " .
+            "{$headerInfo['lineNumber']} ] \n\n",
             $this->colors['header']
         );
     }
 
     /**
-     *  Print colorful text if the terminal supports colors.
-     * 
+     * Print colorful text if the terminal supports colors.
+     *
      * @param string $content
      * @param string $color
      * @return void
@@ -75,10 +77,10 @@ class CliHandler extends BaseHandler
     public function print($content, $color = '')
     {
         // detect terminal colors !!!
-        if (!stream_isatty(STDOUT) || 
-            isset($_SERVER['NO_COLOR']) || 
+        if (!stream_isatty(STDOUT) ||
+            isset($_SERVER['NO_COLOR']) ||
             empty($color)
-        ) { 
+        ) {
             print $content;
         } else {
             print "\033[{$color}m{$content}\033[0m";

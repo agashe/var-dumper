@@ -1,81 +1,90 @@
 <?php
 
+use VarDumper\Dumper;
+use VarDumper\Config;
+use VarDumper\Renderers\ConsoleRenderer;
+use VarDumper\Renderers\JSONRenderer;
+use VarDumper\Renderers\PlainRenderer;
+use VarDumper\Renderers\WebRenderer;
+
 if (!function_exists('d')) {
     /**
      * Print variable/s information.
-     * 
-     * @param array ...$vars
+     *
+     * @param mixed ...$vars
      * @return void
      */
-    function d(...$vars) {
-        $outputType = \VarDumper\Dumper::VAR_DUMPER_OUTPUT_WEB;
-        
+    function d(mixed ...$vars): void {
         if (php_sapi_name() === 'cli') {
-            $outputType = \VarDumper\Dumper::VAR_DUMPER_OUTPUT_CLI;
+            $renderer = new ConsoleRenderer();
+        } else {
+            $renderer = new WebRenderer();
         }
 
-        \VarDumper\Dumper::dump($outputType, $vars, debug_backtrace());
+        (new Dumper($renderer, new Config()))->dump($vars);
     }
 }
 
 if (!function_exists('dd')) {
     /**
      * Print variable/s information , then terminate.
-     * 
-     * @param array ...$vars
+     *
+     * @param mixed ...$vars
      * @return void
      */
-    function dd(...$vars) {
-        $outputType = \VarDumper\Dumper::VAR_DUMPER_OUTPUT_CLI;
-        
-        if (php_sapi_name() !== 'cli') {
-            $outputType = \VarDumper\Dumper::VAR_DUMPER_OUTPUT_WEB;
-        
+    function dd(mixed ...$vars): void {
+        if (php_sapi_name() === 'cli') {
+            $renderer = new ConsoleRenderer();
+        } else {
+            $renderer = new WebRenderer();
+
             // return HTTP 500 server error
             if (!headers_sent()) {
                 header('HTTP/1.1 500 Internal Server Error');
             }
         }
 
-        \VarDumper\Dumper::dump($outputType, $vars, debug_backtrace());
+        (new Dumper($renderer, new Config()))->dump($vars);
 
-        // terminate execution 
-        exit(0);
+        // terminate execution
+        exit(1);
     }
 }
 
 if (!function_exists('dump')) {
     /**
      * Print variable/s information.
-     * 
-     * @param array ...$vars
+     *
+     * @param mixed ...$vars
      * @return void
      */
-    function dump(...$vars) {
-        $outputType = \VarDumper\Dumper::VAR_DUMPER_OUTPUT_WEB;
-        
-        if (php_sapi_name() === 'cli') {
-            $outputType = \VarDumper\Dumper::VAR_DUMPER_OUTPUT_CLI;
-        }
-
-        \VarDumper\Dumper::dump($outputType, $vars, debug_backtrace());
+    function dump(mixed ...$vars): void {
+        d(...$vars);
     }
 }
 
-if (!function_exists('dump_to_file')) {
+if (!function_exists('dump_plain')) {
     /**
-     * Print variable/s information to a file.
-     * 
+     * Print variable/s information to a plain TXT file.
+     *
      * @param string $path
-     * @param array ...$vars
+     * @param mixed ...$vars
      * @return void
      */
-    function dump_to_file($path, ...$vars) {
-        \VarDumper\Dumper::dump(
-            \VarDumper\Dumper::VAR_DUMPER_OUTPUT_FILE,
-            $vars,
-            debug_backtrace(),
-            $path
-        );
+    function dump_plain(string $path, mixed ...$vars): void {
+        (new Dumper(new PlainRenderer($path), new Config()))->dump($vars);
+    }
+}
+
+if (!function_exists('dump_json')) {
+    /**
+     * Print variable/s information to a JSON file.
+     *
+     * @param string $path
+     * @param mixed ...$vars
+     * @return void
+     */
+    function dump_json(string $path, mixed ...$vars): void {
+        (new Dumper(new JSONRenderer($path), new Config()))->dump($vars);
     }
 }

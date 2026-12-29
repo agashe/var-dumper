@@ -1,103 +1,63 @@
 <?php
 
-namespace VarDumper\Handlers;
+namespace VarDumper\Renderers;
+
+use VarDumper\Interfaces\RendererInterface;
 
 /**
- * File Handler Class
+ * JSON Renderer Class
  */
-class FileHandler extends BaseHandler
+class JSONRenderer implements RendererInterface
 {
     /**
-     * @var string $filePath
+     * @var string $jsonPath
      */
-    private $filePath;
+    protected string $jsonPath;
 
     /**
-     * File Handler Constructor.
+     * @var array $timestamp
      */
-    public function __construct($debugBacktrace, $filePath)
-    {
-        parent::__construct($debugBacktrace);
+    protected array $timestamp;
 
-        // save file path
-        if (!file_exists($filePath)) {
-            throw new \InvalidArgumentException('Invalid file path to dump !!');            
+    /**
+     * JSON Renderer Constructor.
+     *
+     * @param string $jsonPath
+     */
+    public function __construct(string $jsonPath)
+    {
+        if (!file_exists($jsonPath)) {
+            throw new \InvalidArgumentException(
+                'The path ' . $jsonPath . ' does not exist!'
+            );
         }
 
-        $this->filePath = $filePath;
+        if (strtolower(pathinfo($jsonPath, PATHINFO_EXTENSION)) !== 'json') {
+            throw new \InvalidArgumentException(
+                'Invalid JSON file: ' . $jsonPath . ' was provided!'
+            );
+        }
+
+        $this->jsonPath = $jsonPath;
     }
 
-    
-    /**
-     * Append content to file.
-     * 
-     * @param string $content
-     * @return void
-     */
-    private function write($content)
-    {
-        file_put_contents($this->filePath, $content, FILE_APPEND | LOCK_EX);
-    }
-    
     /**
      * Render the final output.
-     * 
+     *
+     * @param array $output
      * @return void
      */
-    public function flush()
-    {
-        // handle json files
-        if (strpos($this->filePath, '.json') !== false) {
-            $this->writeToJson();
-            return;
-        }
-        
-        foreach ($this->output as $line) {
-            $this->write("$line \n");
-        }
-
-        $this->write("\n");
-    }
-
-    /**
-     * Add the log header to the output.
-     * 
-     * @return void
-     */
-    public function header()
-    {
-        // handle json files
-        if (strpos($this->filePath, '.json') !== false) {
-            return;
-        }
-
-        $this->write("[ {$this->headerInfo['logTime']} / " .
-            "{$this->headerInfo['fileName']} / " .
-            "{$this->headerInfo['lineNumber']} ] \n\n");
-    }
-
-    /**
-     * Save the output to a JSON file.
-     * 
-     * @return void
-     */
-    public function writeToJson()
+    public function flush(array $output): void
     {
         $newContent = [];
-        $oldContent = json_decode(file_get_contents($this->filePath), true);
+        $oldContent = json_decode(file_get_contents($this->jsonPath), true);
 
-        // add log header
-        $timestamp = [
-            'time' => trim(explode('Time :', $this->headerInfo['logTime'])[1]),
-            'file' => trim(explode(':', $this->headerInfo['fileName'])[1]),
-            'line' => (int) explode(':', $this->headerInfo['lineNumber'])[1],
-        ];
-
+        $key = '';
         $data = [];
         $blocks = [];
         $blocksContent = [];
 
-        foreach ($this->output as $i => $line) {
+        foreach ($output as $i => $line) {
             if (strpos($line, '=>') !== false) {
                 $parts = explode('=>', $line, 2);
                 $key = strval(trim($parts[0]));
@@ -117,15 +77,15 @@ class FileHandler extends BaseHandler
                 strpos($line, '=> [') !== false
             ) {
                 $blocks[] = $key;
-            } 
+            }
             else if (trim($line) === '}' || trim($line) === ']') {
                 if (isset($blocks[count($blocks) - 2])) {
                     $blocksContent[$blocks[count($blocks) - 2]]
-                        [$blocks[count($blocks) - 1]] = 
+                        [$blocks[count($blocks) - 1]] =
                             $blocksContent[$blocks[count($blocks) - 1]];
                 }
                 else if (isset($blocks[count($blocks) - 1])) {
-                    $data[$blocks[count($blocks) - 1]] = 
+                    $data[$blocks[count($blocks) - 1]] =
                         $blocksContent[$blocks[count($blocks) - 1]];
                 }
 
@@ -135,7 +95,8 @@ class FileHandler extends BaseHandler
             }
             else if (strpos($line, '=>') !== false) {
                 if (isset($blocks[count($blocks) - 1])) {
-                    $blocksContent[$blocks[count($blocks) - 1]][strval($key)] = $value;
+                    $blocksContent[$blocks[count($blocks) - 1]][strval($key)]
+                        = $value;
                 } else {
                     $data[$key] = $value;
                 }
@@ -152,15 +113,15 @@ class FileHandler extends BaseHandler
         }
 
         // generate unique key for the dump
-        $key = substr(md5(serialize($timestamp) . rand(1, 1000)), 0, 7);
+        $key = substr(md5(serialize($this->timestamp) . rand(1, 1000)), 0, 7);
 
         $newContent['dump_' . $key] = [
-            'timestamp' => $timestamp,
+            'timestamp' => $this->timestamp,
             'data' => $data,
         ];
 
         file_put_contents(
-            $this->filePath,
+            $this->jsonPath,
             json_encode(
                 array_merge(($oldContent ?? []), $newContent),
                 JSON_PRETTY_PRINT|JSON_FORCE_OBJECT
@@ -169,12 +130,23 @@ class FileHandler extends BaseHandler
     }
 
     /**
+     * Add the log header to the output.
+     *
+     * @param array $headerInfo
+     * @return void
+     */
+    public function header(array $headerInfo): void
+    {
+        return;
+    }
+
+    /**
      * Convert string value to the proper type.
-     * 
+     *
      * @param string $val
      * @return mixed
      */
-    private function castValue($val)
+    private function castValue(string $val): mixed
     {
         $result = null;
 
@@ -196,12 +168,27 @@ class FileHandler extends BaseHandler
 
     /**
      * Remove quotes from string value.
-     * 
+     *
      * @param string $val
      * @return string
      */
-    private function removeQuotes($val)
+    private function removeQuotes(string $val): string
     {
         return str_replace(['"', "'"], '', $val);
+    }
+
+    /**
+     * Create timestamp.
+     *
+     * @param array $headerInfo
+     * @return void
+     */
+    public function createTimestamp(array $headerInfo): void
+    {
+        $this->timestamp = [
+            'time' => trim(explode('Time :', $headerInfo['logTime'])[1]),
+            'file' => trim(explode(':', $headerInfo['fileName'])[1]),
+            'line' => (int) explode(':', $headerInfo['lineNumber'])[1]
+        ];
     }
 }

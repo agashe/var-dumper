@@ -1,68 +1,36 @@
 <?php
 
-namespace VarDumper\Handlers;
+namespace VarDumper;
 
-use VarDumper\Interfaces\HandlerInterface;
+use VarDumper\Interfaces\ParserInterface;
 
 /**
- * Base Handler Abstract Class
+ * Parser Class
  */
-abstract class BaseHandler implements HandlerInterface
+class Parser implements ParserInterface
 {
     /**
      * @var array $output
      */
     protected $output;
-    
-    /**
-     * @var array $headerInfo
-     */
-    protected $headerInfo;
 
     /**
      * @var int $indentation
      */
-    protected $indentation;
+    protected int $indentation;
 
     /**
-     * Base Handler Constructor.
+     * Parser Constructor.
      */
-    public function __construct($debugBacktrace)
+    public function __construct()
     {
         $this->output = [];
         $this->indentation = 0;
-
-        $this->headerInfo = [
-            'logTime' => 'Time : ' . date('d-m-Y h:i:s'),
-            'lineNumber' => 'Line : ' . $debugBacktrace['line'],
-            'fileName' => 'File : ' . substr(
-                $debugBacktrace['file'],
-                -1 * (
-                    strlen($debugBacktrace['file']) - 
-                    strrpos($debugBacktrace['file'], '/', -1)
-                    -1
-                )
-            )
-        ]; 
     }
 
     /**
-     * Render the final output.
-     * 
-     * @return void
-     */
-    abstract public function flush();
-
-    /**
-     * Add the log header to the output.
-     * 
-     * @return void
-     */
-    abstract public function header();
-
-    /**
      * Dump the variable details.
-     * 
+     *
      * @param mixed $variable
      * @param string $key
      * @return void
@@ -91,15 +59,15 @@ abstract class BaseHandler implements HandlerInterface
                 }
 
                 break;
-            case 'string':                
-                // don't add the special types inside the array , objects and 
+            case 'string':
+                // don't add the special types inside the array , objects and
                 // resources , since will make the dump confusing !
                 if (!empty($key) && ($key !== 0)) {
                     $variableValue = $this->addQuotes($variableValue);
                     $line = "{$variableType} => {$variableValue}";
 
                     break;
-                } 
+                }
                 else if (preg_match("/^\/[\s\S]+\/$/", $variableValue) !== 0) {
                     $variableType = 'RegExp (' . strlen($variable) . ')';
                     $line = "{$variableType} => {$variableValue}";
@@ -157,32 +125,32 @@ abstract class BaseHandler implements HandlerInterface
 
     /**
      * Add quotes to a string value.
-     * 
+     *
      * @param string $val
      * @return string
      */
-    private function addQuotes($val)
+    protected function addQuotes($val)
     {
         return '"' . $val . '"';
     }
-    
+
     /**
      * Convert boolean value into a string representation.
-     * 
+     *
      * @param bool $val
      * @return string
      */
-    private function boolToString($val)
+    protected function boolToString($val)
     {
         return $val ? 'true' : 'false';
     }
 
     /**
      * Get line indentation.
-     * 
+     *
      * @return string
      */
-    private function getIndentation()
+    protected function getIndentation()
     {
         $spaces = "";
 
@@ -195,12 +163,12 @@ abstract class BaseHandler implements HandlerInterface
 
     /**
      * Iterate over an array and get all of its items.
-     * 
+     *
      * @param array $array
      * @param string $key
      * @return void
      */
-    private function processArray($array, $key = '')
+    protected function processArray($array, $key = '')
     {
         $type = 'array';
 
@@ -214,10 +182,10 @@ abstract class BaseHandler implements HandlerInterface
         } else {
             $this->output[] = $this->getIndentation() .
                  "{$type} (" . count($array) . ") => []";
-                
+
             return;
         }
-        
+
         $this->indentation += 4;
 
         foreach ($array as $key => $value) {
@@ -231,12 +199,12 @@ abstract class BaseHandler implements HandlerInterface
 
     /**
      * Get resource's details.
-     * 
+     *
      * @param resource $resource
      * @param string $key
      * @return void
      */
-    private function processResource($resource, $key = '')
+    protected function processResource($resource, $key = '')
     {
         $type = $resource;
 
@@ -262,12 +230,12 @@ abstract class BaseHandler implements HandlerInterface
 
     /**
      * Get object's details.
-     * 
+     *
      * @param object $object
      * @param string $key
      * @return void
      */
-    private function processObject($object, $key = '')
+    protected function processObject($object, $key = '')
     {
         $className = get_class($object);
         $objectId = spl_object_id($object);
@@ -285,15 +253,15 @@ abstract class BaseHandler implements HandlerInterface
 
             $reflectionFunction = new \ReflectionFunction($object);
             $parameters  = $reflectionFunction->getParameters();
-            
+
             foreach ($parameters as $parameter) {
                 $reflectionParameter = new \ReflectionParameter(
                     $object,
                     $parameter->name
                 );
 
-                $objectDetails[$parameter->name] = 
-                    $reflectionParameter->isOptional() ? 
+                $objectDetails[$parameter->name] =
+                    $reflectionParameter->isOptional() ?
                         'optional' : 'required';
             }
         }
@@ -305,21 +273,21 @@ abstract class BaseHandler implements HandlerInterface
         }
 
         if (count($objectDetails)) {
-            $this->output[] =  $this->getIndentation() . 
-                "{$type} ({$className}) " . 
+            $this->output[] =  $this->getIndentation() .
+                "{$type} ({$className}) " .
                 "#{$objectId} " .
                 "(" . count($objectDetails) . ") " .
                 "=> {";
         } else {
-            $this->output[] =  $this->getIndentation() . 
-                "{$type} ({$className}) " . 
+            $this->output[] =  $this->getIndentation() .
+                "{$type} ({$className}) " .
                 "#{$objectId} " .
                 "(" . count($objectDetails) . ") " .
                 "=> {}";
 
             return;
         }
-    
+
         $this->indentation += 4;
 
         if ($className === 'Closure') {
@@ -327,9 +295,9 @@ abstract class BaseHandler implements HandlerInterface
                 // handle PHP special character
                 $key = strval(str_replace(["*", "\u0000", "\0"], '', $key));
 
-                // handler private properties
+                // handler protected properties
                 if (preg_match("/{$className}/", $key)) {
-                    $key = str_replace($className, '', $key) . ' (private)';
+                    $key = str_replace($className, '', $key) . ' (protected)';
                 }
 
                 $this->process($value, $key);
@@ -337,13 +305,13 @@ abstract class BaseHandler implements HandlerInterface
         } else {
             foreach ($objectDetails as $property) {
                 $this->process(
-                    !$property->isInitialized($object) || 
-                    empty($property->getValue($object)) ? 
-                        ($property->getType() != null ? 
-                            "(uninitialized) " . $property->getType()->getName() 
+                    !$property->isInitialized($object) ||
+                    empty($property->getValue($object)) ?
+                        ($property->getType() != null ?
+                            "(uninitialized) " . $property->getType()->getName()
                             : null) : $property->getValue($object),
-                    $property->getName() . ($property->isPrivate() ? 
-                        ' (private)' : '')
+                    $property->getName() . ($property->isPrivate() ?
+                        ' (protected)' : '')
                 );
             }
         }
@@ -351,5 +319,41 @@ abstract class BaseHandler implements HandlerInterface
         $this->indentation -= 4;
 
         $this->output[] =  $this->getIndentation() . "}";
+    }
+
+    /**
+     * Get header info.
+     *
+     * @return array
+     */
+    public function getHeaderInfo()
+    {
+        $debugBacktrace = debug_backtrace(
+            DEBUG_BACKTRACE_PROVIDE_OBJECT | DEBUG_BACKTRACE_IGNORE_ARGS,
+            2
+        );
+
+        return [
+            'logTime' => 'Time : ' . date('d-m-Y h:i:s'),
+            'lineNumber' => 'Line : ' . $debugBacktrace[1]['line'],
+            'fileName' => 'File : ' . substr(
+                $debugBacktrace[1]['file'],
+                -1 * (
+                    strlen($debugBacktrace[1]['file']) -
+                    strrpos($debugBacktrace[1]['file'], '/', -1)
+                    -1
+                )
+            )
+        ];
+    }
+
+    /**
+     * Get final output.
+     *
+     * @return array
+     */
+    public function getOutput()
+    {
+        return $this->output;
     }
 }

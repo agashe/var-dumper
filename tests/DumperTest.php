@@ -81,7 +81,7 @@ class DumperTest extends TestCase
         }
 
         return function (...$variables) use ($output, $file) {
-            Dumper::dump($output, $variables, debug_backtrace(), $file);
+            Dumper::dump($output, $variables, $file);
         };
     }
 
@@ -147,6 +147,11 @@ class DumperTest extends TestCase
         $dumper("test@example.com");
         $dumper('20-5-1995');
         $dumper(fopen(__DIR__ . '/results/cli.txt', 'r'));
+
+        // empty values
+        d('', '', '');
+
+        d();
 
         // arrays
         $dumper(array(1, 2, 3));
@@ -308,30 +313,6 @@ class DumperTest extends TestCase
                 file_get_contents(__DIR__ . "/results/file.json")
             )
         );
-    }
-
-    /**
-     * Test dumper will throw exception if output type is invalid.
-     *
-     * @return void
-     */
-    public function testDumperWillThrowExceptionIfOutputTypeIsInvalid(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        Dumper::dump('', '', '');
-    }
-
-    /**
-     * Test dumper will throw exception if no variables were provided.
-     *
-     * @return void
-     */
-    public function testDumperWillThrowExceptionIfNoVariablesProvided(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        d();
     }
 
     /**
