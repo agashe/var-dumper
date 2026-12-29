@@ -49,6 +49,10 @@ class Parser implements ParserInterface
             case 'integer':
             case 'float':
             case 'double':
+                if (is_nan($variableValue)) {
+                    $variableValue = 'NAN';
+                }
+
                 $line = "{$variableType} => {$variableValue}";
                 break;
             case 'NULL':

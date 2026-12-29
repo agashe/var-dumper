@@ -28,6 +28,13 @@ class Config
     protected bool $header = true;
 
     /**
+     * @var array $skipHeavyClasses
+     *
+     * A list of heavy classes to be ignored during dump, to enhance performance
+     */
+    protected array $skipHeavyClasses = [];
+
+    /**
      * Depth setter.
      *
      * @param int $value
@@ -109,5 +116,26 @@ class Config
     public function getHeader(): bool
     {
         return $this->header;
+    }
+
+    /**
+     * Set heavy classes to be ignored.
+     *
+     * @param array $classes
+     * @return void
+     */
+    public function setSkipHeavyClasses(array $classes): void
+    {
+        $this->skipHeavyClasses = $classes;
+    }
+
+    /**
+     * Get heavy classes to be ignored.
+     *
+     * @return array
+     */
+    public function getSkipHeavyClasses(): array
+    {
+        return $this->skipHeavyClasses;
     }
 }

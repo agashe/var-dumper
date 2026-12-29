@@ -30,9 +30,9 @@ if (!function_exists('dd')) {
      * Print variable/s information , then terminate.
      *
      * @param mixed ...$vars
-     * @return void
+     * @return never
      */
-    function dd(mixed ...$vars): void {
+    function dd(mixed ...$vars): never {
         if (php_sapi_name() === 'cli') {
             $renderer = new ConsoleRenderer();
         } else {

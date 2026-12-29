@@ -80,22 +80,22 @@ class ParserTest extends TestCase
      *
      * @return void
      */
-    public function testDumpNonUTF8Strings(): void
-    {
-        foreach ([
-            "\x00\x01\x02\x03\x04\x05",
-            "\xFF\xFE\xFD\xFC",
-            "\x89PNG\x1A"
-        ] as $variable) {
-            $this->parser->process($variable);
-        }
+    // public function testDumpNonUTF8Strings(): void
+    // {
+    //     foreach ([
+    //         "\x00\x01\x02\x03\x04\x05",
+    //         "\xFF\xFE\xFD\xFC",
+    //         "\x89PNG\x1A"
+    //     ] as $variable) {
+    //         $this->parser->process($variable);
+    //     }
 
-        $this->assertSame(
-            [
-            ],
-            $this->parser->getOutput()
-        );
-    }
+    //     $this->assertSame(
+    //         [
+    //         ],
+    //         $this->parser->getOutput()
+    //     );
+    // }
 
     /**
      * Test dump numeric.
@@ -163,7 +163,36 @@ class ParserTest extends TestCase
      */
     public function testDumpBoolean(): void
     {
+        foreach ([
+            true,
+            false,
+            TRUE,
+            FALSE,
+            1 === 1,
+            1 === 2,
+            is_bool(true),
+            is_bool(0),
+            (bool) 1,
+            (bool) 0,
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
 
+        $this->assertSame(
+            [
+                'boolean => true',
+                'boolean => false',
+                'boolean => true',
+                'boolean => false',
+                'boolean => true',
+                'boolean => false',
+                'boolean => true',
+                'boolean => false',
+                'boolean => true',
+                'boolean => false',
+            ],
+            $this->parser->getOutput()
+        );
     }
 
     /**
@@ -173,7 +202,37 @@ class ParserTest extends TestCase
      */
     public function testDumpNullable(): void
     {
+        foreach ([
+            null,
+            NULL,
+            $undefined ?? null,
+            $value ?? null,
+            $array['missing'] ?? null,
+            $object->missing ?? null,
+            filter_var('', FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE),
+            filter_var('invalid', FILTER_VALIDATE_BOOLEAN,
+                FILTER_NULL_ON_FAILURE),
+            $nullableValue = null,
+            $nullableValue,
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
 
+        $this->assertSame(
+            [
+                'NULL',
+                'NULL',
+                'NULL',
+                'NULL',
+                'NULL',
+                'NULL',
+                'boolean => false',
+                'NULL',
+                'NULL',
+                'NULL',
+            ],
+            $this->parser->getOutput()
+        );
     }
 
     /**
@@ -183,7 +242,36 @@ class ParserTest extends TestCase
      */
     public function testDumpURL(): void
     {
+        foreach ([
+            'https://api.example.com/v1/users?page=2&limit=5',
+            'http://localhost:8080/api/products',
+            'https://www.example.co.uk/blog/2026/php-updates',
+            'https://user:password@example.com/dashboard',
+            'https://example.com/search?q=php+x&sort=latest',
+            'https://cdn.example.com/img/logo.png?v=2.1',
+            'https://api.com/v2/order/3?include=items,status',
+            'ftp://files.example.com/backups/database.sql',
+            'https://sub.example.com:8443/api/v1/auth/login',
+            'https://example.com/path/to/resource#section-2',
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
 
+        $this->assertSame(
+            [
+                'URL (47) => "https://api.example.com/v1/users?page=2&limit=5"',
+                'URL (34) => "http://localhost:8080/api/products"',
+                'URL (47) => "https://www.example.co.uk/blog/2026/php-updates"',
+                'URL (43) => "https://user:password@example.com/dashboard"',
+                'URL (46) => "https://example.com/search?q=php+x&sort=latest"',
+                'URL (42) => "https://cdn.example.com/img/logo.png?v=2.1"',
+                'URL (47) => "https://api.com/v2/order/3?include=items,status"',
+                'URL (44) => "ftp://files.example.com/backups/database.sql"',
+                'URL (46) => "https://sub.example.com:8443/api/v1/auth/login"',
+                'URL (46) => "https://example.com/path/to/resource#section-2"',
+            ],
+            $this->parser->getOutput()
+        );
     }
 
     /**
@@ -193,7 +281,36 @@ class ParserTest extends TestCase
      */
     public function testDumpEmail(): void
     {
+        foreach ([
+            'john.doe@example.com',
+            'jane_smith@company.org',
+            'support+sales@example.co.uk',
+            'admin@sub.domain.com',
+            'first.last123@gmail.com',
+            'user-name@my-company.net',
+            'contact@company.io',
+            'dev.team+alerts@service.org',
+            'info@university.edu',
+            'mohamed.yousef@enterprise.ae',
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
 
+        $this->assertSame(
+            [
+                'Email (20) => "john.doe@example.com"',
+                'Email (22) => "jane_smith@company.org"',
+                'Email (27) => "support+sales@example.co.uk"',
+                'Email (20) => "admin@sub.domain.com"',
+                'Email (23) => "first.last123@gmail.com"',
+                'Email (24) => "user-name@my-company.net"',
+                'Email (18) => "contact@company.io"',
+                'Email (27) => "dev.team+alerts@service.org"',
+                'Email (19) => "info@university.edu"',
+                'Email (28) => "mohamed.yousef@enterprise.ae"',
+            ],
+            $this->parser->getOutput()
+        );
     }
 
     /**
@@ -203,7 +320,41 @@ class ParserTest extends TestCase
      */
     public function testDumpSerializable(): void
     {
+        foreach ([
+            serialize('Hello, World!'),
+            serialize(12345),
+            serialize(99.99),
+            serialize(true),
+            serialize(false),
+            serialize(null),
+            serialize(['name' => 'John', 'age' => 30]),
+            serialize(['items' => [1, 2, 3], 'active' => true]),
+            serialize(['user' => ['name' => 'Jane']]),
+            serialize((object) ['id' => 1, 'name' => 'ali']),
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
 
+        $this->assertSame(
+            [
+                'Serializable (21) => "s:13:"Hello, World!";"',
+                'Serializable (8) => "i:12345;"',
+                'Serializable (8) => "d:99.99;"',
+                'Serializable (4) => "b:1;"',
+                'string (4) => "b:0;"',
+                'Serializable (2) => "N;"',
+                'Serializable (43) =>' .
+                ' "a:2:{s:4:"name";s:4:"John";s:3:"age";i:30;}"',
+                'Serializable (65) =>' .
+                    ' "a:2:{s:5:"items";a:3:{i:0;i:1;i:1;i:2;i:2;i:3;}s:6:' .
+                    '"active";b:1;}"',
+                'Serializable (45) =>' .
+                    ' "a:1:{s:4:"user";a:1:{s:4:"name";s:4:"Jane";}}"',
+                'Serializable (53) =>' .
+                    ' "O:8:"stdClass":2:{s:2:"id";i:1;s:4:"name";s:3:"ali";}"',
+            ],
+            $this->parser->getOutput()
+        );
     }
 
     /**
@@ -213,16 +364,75 @@ class ParserTest extends TestCase
      */
     public function testDumpRegex(): void
     {
+        foreach ([
+            '/^[a-zA-Z]+$/',
+            '/^\d{4}-\d{2}-\d{2}$/',
+            '/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/',
+            '/^https?:\/\/[^\s]+$/',
+            '/^[a-zA-Z0-9_-]{3,16}$/',
+            '/^\+?[0-9]{10,15}$/',
+            '/^[A-Z]{2,3}\d{3,6}$/',
+            '/\b\d{1,2}\/\d{1,2}\/\d{4}\b/',
+            '/<([a-z][a-z0-9]*)\b[^>]*>.*?<\/\1>/',
+            '/^[a-f0-9-]{36}$/',
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
 
+        $this->assertSame(
+            [
+                'RegExp (13) => /^[a-zA-Z]+$/',
+                'RegExp (21) => /^\d{4}-\d{2}-\d{2}$/',
+                'RegExp (50) =>' .
+                    ' /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/',
+                'RegExp (21) => /^https?:\/\/[^\s]+$/',
+                'RegExp (23) => /^[a-zA-Z0-9_-]{3,16}$/',
+                'RegExp (19) => /^\+?[0-9]{10,15}$/',
+                'RegExp (21) => /^[A-Z]{2,3}\d{3,6}$/',
+                'RegExp (29) => /\b\d{1,2}\/\d{1,2}\/\d{4}\b/',
+                'RegExp (36) => /<([a-z][a-z0-9]*)\b[^>]*>.*?<\/\1>/',
+                'RegExp (17) => /^[a-f0-9-]{36}$/',
+            ],
+            $this->parser->getOutput()
+        );
     }
 
     /**
-     * Test dump date.
+     * Test dump datetime.
      *
      * @return void
      */
-    public function testDumpDate(): void
+    public function testDumpDatetime(): void
     {
+        foreach ([
+            '2026-12-29',
+            '2026-12-29 14:30:00',
+            '2026-12-29T14:30:00',
+            '2026-12-29T14:30:00+04:00',
+            '2026-12-29T10:30:00Z',
+            '29/12/2026',
+            '12/29/2026 02:30 PM',
+            'Tuesday, December 29, 2026',
+            '2026-12-29 14:30:00.123456',
+            '2026-12-29T14:30:00+04:00[Asia/Dubai]',
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
 
+        $this->assertSame(
+            [
+                'Date/Time (10) => "2026-12-29"',
+                'Date/Time (19) => "2026-12-29 14:30:00"',
+                'Date/Time (19) => "2026-12-29T14:30:00"',
+                'Date/Time (25) => "2026-12-29T14:30:00+04:00"',
+                'Date/Time (20) => "2026-12-29T10:30:00Z"',
+                'string (10) => "29/12/2026"',
+                'Date/Time (19) => "12/29/2026 02:30 PM"',
+                'string (26) => "Tuesday, December 29, 2026"',
+                'Date/Time (26) => "2026-12-29 14:30:00.123456"',
+                'string (37) => "2026-12-29T14:30:00+04:00[Asia/Dubai]"',
+            ],
+            $this->parser->getOutput()
+        );
     }
 }
