@@ -35,6 +35,11 @@ class Config
     protected array $skipHeavyClasses = [];
 
     /**
+     * @var bool $hash - show/hide object id
+     */
+    protected bool $hash = true;
+
+    /**
      * Depth setter.
      *
      * @param int $value
@@ -121,12 +126,12 @@ class Config
     /**
      * Set heavy classes to be ignored.
      *
-     * @param array $classes
+     * @param array $value
      * @return void
      */
-    public function setSkipHeavyClasses(array $classes): void
+    public function setSkipHeavyClasses(array $value): void
     {
-        $this->skipHeavyClasses = $classes;
+        $this->skipHeavyClasses = $value;
     }
 
     /**
@@ -137,5 +142,26 @@ class Config
     public function getSkipHeavyClasses(): array
     {
         return $this->skipHeavyClasses;
+    }
+
+    /**
+     * Hash setter.
+     *
+     * @param bool $value
+     * @return void
+     */
+    public function setHash(bool $value): void
+    {
+        $this->hash = $value;
+    }
+
+    /**
+     * Hash getter.
+     *
+     * @return bool
+     */
+    public function getHash(): bool
+    {
+        return $this->hash;
     }
 }

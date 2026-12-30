@@ -46,7 +46,7 @@ class Dumper implements DumperInterface
         $this->renderer = $renderer;
         $this->config = $config;
 
-        $this->parser = new Parser();
+        $this->parser = new Parser($config);
     }
 
     /**

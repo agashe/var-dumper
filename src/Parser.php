@@ -20,12 +20,20 @@ class Parser implements ParserInterface
     protected int $indentation;
 
     /**
-     * Parser Constructor.
+     * @var Config $config
      */
-    public function __construct()
+    protected Config $config;
+
+    /**
+     * Parser Constructor.
+     *
+     * @param Config $config
+     */
+    public function __construct(Config $config)
     {
         $this->output = [];
         $this->indentation = 0;
+        $this->config = $config;
     }
 
     /**
@@ -219,12 +227,23 @@ class Parser implements ParserInterface
         $resourceDetails = stream_get_meta_data($resource);
         $resourceDetails['options'] = stream_context_get_options($resource);
 
-        $this->output[] = $this->getIndentation() . "{$type} => {";
+        $resourceHeader = $this->getIndentation() . "{$type} => {";
+
+        // remove the resource hash if it's disabled
+        if (!$this->config->getHash()) {
+            $resourceHeader = str_replace(
+                get_resource_id($resource),
+                '',
+                $resourceHeader
+            );
+        }
+
+        $this->output[] = $resourceHeader;
 
         $this->indentation += 4;
 
-        foreach ($resourceDetails as $key => $value) {
-            $this->process($value, $key);
+        foreach ($resourceDetails as $_key => $value) {
+            $this->process($value, $_key);
         }
 
         $this->indentation -= 4;
@@ -242,9 +261,9 @@ class Parser implements ParserInterface
     protected function processObject($object, $key = '')
     {
         $className = get_class($object);
-        $objectId = spl_object_id($object);
         $reflection = new \ReflectionClass($object);
         $objectDetails = $reflection->getProperties();
+        $objectId = ($this->config->getHash()) ? spl_object_id($object) : '';
 
         // handle anonymous class
         if ($reflection->isAnonymous()) {

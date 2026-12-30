@@ -1,6 +1,7 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
+use VarDumper\Config;
 use VarDumper\Parser;
 
 /**
@@ -14,7 +15,7 @@ class ParserTest extends TestCase
     protected Parser $parser;
 
     /**
-     * DumperTest SetUp
+     * ParserTest SetUp
      *
      * @return void
      */
@@ -22,7 +23,26 @@ class ParserTest extends TestCase
     {
         parent::setUp();
 
-        $this->parser = new Parser();
+        // disable objects hash
+        $config = new Config();
+        $config->setHash(false);
+
+        $this->parser = new Parser($config);
+    }
+
+    /**
+     * ParserTest TearDown
+     *
+     * @return void
+     */
+    public function tearDown(): void
+    {
+        parent::tearDown();
+
+        // remove the dummy sqlite database;
+        if (file_exists(__DIR__ . '/../memory')) {
+            unlink(__DIR__ . '/../memory');
+        }
     }
 
     /**
@@ -70,6 +90,29 @@ class ParserTest extends TestCase
                 'string (19) => "😀 😂 🚀 💻"',
                 'string (19) => "𝄞 𝕳 𝓐 𝐀"',
                 'string (6) => "\uD800"',
+            ],
+            $this->parser->getOutput()
+        );
+    }
+
+    /**
+     * Test dump lengthy string.
+     *
+     * @return void
+     */
+    public function testDumpLengthyString(): void
+    {
+        foreach ([
+            file_get_contents(__DIR__ . "/input/long.txt"),
+            file_get_contents(__DIR__ . "/input/test.html"),
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
+
+        $this->assertSame(
+            [
+                file_get_contents(__DIR__ . "/results/long.txt"),
+                file_get_contents(__DIR__ . "/results/test.txt"),
             ],
             $this->parser->getOutput()
         );
@@ -435,4 +478,440 @@ class ParserTest extends TestCase
             $this->parser->getOutput()
         );
     }
+
+    /**
+     * Test dump arrays.
+     *
+     * @return void
+     */
+    public function testDumpArrays(): void
+    {
+        foreach ([
+            [
+                'a' => [
+                    1,
+                    'b' => [
+                        2,
+                        3,
+                        'c' => [
+                            'd' => [4, 5],
+                            6,
+                        ],
+                    ],
+                ],
+                [
+                    'x' => [
+                        'y' => [
+                            7,
+                            'z' => 8,
+                        ],
+                        9,
+                    ],
+                    'tail' => [
+                        [10, 'k' => 11],
+                    ],
+                ],
+            ],
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
+
+        $this->assertSame(
+            [
+                'array (2) => [',
+                '    [a] array (2) => [',
+                '        0 => 1',
+                '        [b] array (3) => [',
+                '            0 => 2',
+                '            1 => 3',
+                '            [c] array (2) => [',
+                '                [d] array (2) => [',
+                '                    0 => 4',
+                '                    1 => 5',
+                '                ]',
+                '                0 => 6',
+                '            ]',
+                '        ]',
+                '    ]',
+                '    [0] array (2) => [',
+                '        [x] array (2) => [',
+                '            [y] array (2) => [',
+                '                0 => 7',
+                '                z => 8',
+                '            ]',
+                '            0 => 9',
+                '        ]',
+                '        [tail] array (1) => [',
+                '            [0] array (2) => [',
+                '                0 => 10',
+                '                k => 11',
+                '            ]',
+                '        ]',
+                '    ]',
+                ']',
+            ],
+            $this->parser->getOutput()
+        );
+    }
+
+    /**
+     * Test dump resources.
+     *
+     * @return void
+     */
+    public function testDumpResources(): void
+    {
+        foreach ([
+            fopen(__DIR__ . '/results/cli.txt', 'r')
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
+
+        $this->assertSame(
+            [
+                'Resource id # => {',
+                '    timed_out => false',
+                '    blocked => true',
+                '    eof => false',
+                '    wrapper_type => "plainfile"',
+                '    stream_type => "STDIO"',
+                '    mode => "r"',
+                '    unread_bytes => 0',
+                '    seekable => true',
+                '    uri => "' . __DIR__ . '/results/cli.txt"',
+                '    [options] array (0) => []',
+                '}',
+            ],
+            $this->parser->getOutput()
+        );
+    }
+
+    /**
+     * Test dump objects, closures and anonymous classes.
+     *
+     * @return void
+     */
+    public function testDumpObjects(): void
+    {
+        foreach ([
+            new class {
+                public function __invoke(string $s): string { return trim($s); }
+            },
+            new class implements Stringable {
+                public function __toString(): string { return 'item'; }
+            },
+            new class extends stdClass {
+                private string $tag = 'anon';
+            },
+            function (string $s): string { return $s; },
+            fn(string $s): string => strtoupper($s),
+            strlen(...),
+            new class {
+                public int $count = 0;
+            },
+            (object) ['ok' => true],
+            new ArrayObject([1, 2]),
+            static function (): Generator { yield 1; },
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
+
+        $this->assertSame(
+            [
+                'object (class@anonymous) # (0) => {}',
+                'object (class@anonymous) # (0) => {}',
+                'object (class@anonymous) # (1) => {',
+                '    tag (protected) => "anon"',
+                '}',
+                'object (Closure) # (1) => {',
+                '    s => "required"',
+                '}',
+                'object (Closure) # (1) => {',
+                '    s => "required"',
+                '}',
+                'object (Closure) # (1) => {',
+                '    string => "required"',
+                '}',
+                'object (class@anonymous) # (1) => {',
+                '    count => "(uninitialized) int"',
+                '}',
+                'object (stdClass) # (0) => {}',
+                'object (ArrayObject) # (0) => {}',
+                'object (Closure) # (0) => {}',
+            ],
+            $this->parser->getOutput()
+        );
+    }
+
+    /**
+     * Test dump mixed objects, closures, anonymous classes and arrays.
+     *
+     * @return void
+     */
+    public function testDumpMixed(): void
+    {
+        foreach ([
+            [
+                'a' => [
+                    1,
+                    'b' => [
+                        2,
+                        3,
+                        'c' => [
+                            'd' => [4, 5],
+                            6,
+                        ],
+                    ],
+                ],
+                [
+                    'x' => [
+                        'y' => [
+                            7,
+                            'z' => 8,
+                        ],
+                        9,
+                    ],
+                    'tail' => [
+                        [10, 'k' => 11],
+                    ],
+                ],
+            ],
+            [
+                [
+                    [
+                        new class {
+                            public function __invoke(string $s): string {
+                                return trim($s);
+                            }
+                        },
+                        [
+                            new class implements Stringable {
+                                public function __toString(): string {
+                                    return 'nested-stringable';
+                                }
+                            },
+                            [
+                                function (string $s): string { return $s; },
+                                [
+                                    fn(string $s): string => strtoupper($s),
+                                ],
+                            ],
+                        ],
+                    ],
+                    [
+                        new class extends stdClass {
+                            public string $tag = 'deep';
+                        },
+                        [
+                            [
+                                strlen(...),
+                                new class {
+                                    public int $count = 0;
+                                },
+                            ],
+                            (object) ['ok' => true],
+                        ],
+                    ],
+                ],
+                [
+                    [
+                        new ArrayObject([1, 2]),
+                        [
+                            static function (): Generator {
+                                yield 1;
+                            },
+                            [
+                                new class {
+                                    public function run(): string {
+                                        return 'leaf';
+                                    }
+                                },
+                            ],
+                        ],
+                    ],
+                ],
+            ]
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
+
+        $this->assertSame(
+            [
+                'array (2) => [',
+                '    [a] array (2) => [',
+                '        0 => 1',
+                '        [b] array (3) => [',
+                '            0 => 2',
+                '            1 => 3',
+                '            [c] array (2) => [',
+                '                [d] array (2) => [',
+                '                    0 => 4',
+                '                    1 => 5',
+                '                ]',
+                '                0 => 6',
+                '            ]',
+                '        ]',
+                '    ]',
+                '    [0] array (2) => [',
+                '        [x] array (2) => [',
+                '            [y] array (2) => [',
+                '                0 => 7',
+                '                z => 8',
+                '            ]',
+                '            0 => 9',
+                '        ]',
+                '        [tail] array (1) => [',
+                '            [0] array (2) => [',
+                '                0 => 10',
+                '                k => 11',
+                '            ]',
+                '        ]',
+                '    ]',
+                ']',
+                'array (2) => [',
+                '    [0] array (2) => [',
+                '        [0] array (2) => [',
+                '            [0] object (class@anonymous) # (0) => {}',
+                '            [1] array (2) => [',
+                '                [0] object (class@anonymous) # (0) => {}',
+                '                [1] array (2) => [',
+                '                    [0] object (Closure) # (1) => {',
+                '                        s => "required"',
+                '                    }',
+                '                    [1] array (1) => [',
+                '                        [0] object (Closure) # (1) => {',
+                '                            s => "required"',
+                '                        }',
+                '                    ]',
+                '                ]',
+                '            ]',
+                '        ]',
+                '        [1] array (2) => [',
+                '            [0] object (class@anonymous) # (1) => {',
+                '                tag => "deep"',
+                '            }',
+                '            [1] array (2) => [',
+                '                [0] array (2) => [',
+                '                    [0] object (Closure) # (1) => {',
+                '                        string => "required"',
+                '                    }',
+                '                    [1] object (class@anonymous)' .
+                ' # (1) => {',
+                '                        count => "(uninitialized) int"',
+                '                    }',
+                '                ]',
+                '                [1] object (stdClass) # (0) => {}',
+                '            ]',
+                '        ]',
+                '    ]',
+                '    [1] array (1) => [',
+                '        [0] array (2) => [',
+                '            [0] object (ArrayObject) # (0) => {}',
+                '            [1] array (2) => [',
+                '                [0] object (Closure) # (0) => {}',
+                '                [1] array (1) => [',
+                '                    [0] object (class@anonymous)' .
+                ' # (0) => {}',
+                '                ]',
+                '            ]',
+                '        ]',
+                '    ]',
+                ']',
+            ],
+            $this->parser->getOutput()
+        );
+    }
+
+    /**
+     * Test dump classes.
+     *
+     * @return void
+     */
+    public function testDumpClasses(): void
+    {
+        foreach ([
+            new Foo(),
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
+
+        $this->assertSame(
+            [
+                'object (Foo) # (7) => {',
+                '    name => "(uninitialized) string"',
+                '    age (protected) => 15',
+                '    phone => "(uninitialized) int"',
+                '    test => "(uninitialized) mixed"',
+                '    arr (protected) => "(uninitialized) array"',
+                '    bar => "(uninitialized) Bar"',
+                '    [conn (protected)] object (PDO) # (0) => {}',
+                '}',
+            ],
+            $this->parser->getOutput()
+        );
+    }
+
+    /**
+     * Test dump enums.
+     *
+     * @return void
+     */
+    public function testDumpEnums(): void
+    {
+        foreach ([
+            (Week::Saturday),
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
+
+        $this->assertSame(
+            [
+                'object (Week) # (1) => {',
+                '    name => "Saturday"',
+                '}',
+            ],
+            $this->parser->getOutput()
+        );
+    }
+}
+
+/**
+ * Testing Classes
+ */
+class Foo
+{
+    public string $name;
+    private int $age = 15;
+    public static int $phone;
+    public mixed $test;
+    private array $arr = [];
+    const ID = '000';
+    public Bar $bar;
+    private $conn;
+
+    public function __construct()
+    {
+        $this->conn = new \PDO('sqlite:memory');
+    }
+
+    public function sayHallo(string $name)
+    {
+        return "Hello $name";
+    }
+}
+
+class Bar
+{
+    public array $arr;
+}
+
+enum Week
+{
+    case Saturday;
+    case Sunday;
+    case Monday;
+    case Tuesday;
+    case Wednesday;
+    case Thursday;
+    case Friday;
 }
