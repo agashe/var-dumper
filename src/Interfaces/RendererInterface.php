@@ -2,6 +2,8 @@
 
 namespace VarDumper\Interfaces;
 
+use VarDumper\TraceLog;
+
 /**
  * Renderer Interface
  */
@@ -18,8 +20,8 @@ interface RendererInterface
     /**
      * Add the log header to the output.
      *
-     * @param array $headerInfo
+     * @param TraceLog $headerInfo
      * @return void
      */
-    public function header(array $headerInfo);
+    public function header(TraceLog $headerInfo);
 }

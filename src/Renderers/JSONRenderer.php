@@ -3,6 +3,7 @@
 namespace VarDumper\Renderers;
 
 use VarDumper\Interfaces\RendererInterface;
+use VarDumper\TraceLog;
 
 /**
  * JSON Renderer Class
@@ -15,9 +16,9 @@ class JSONRenderer implements RendererInterface
     protected string $jsonPath;
 
     /**
-     * @var array $timestamp
+     * @var TraceLog $headerInfo
      */
-    protected array $timestamp;
+    protected TraceLog $headerInfo;
 
     /**
      * JSON Renderer Constructor.
@@ -39,7 +40,6 @@ class JSONRenderer implements RendererInterface
         }
 
         $this->jsonPath = $jsonPath;
-        $this->timestamp = [];
     }
 
     /**
@@ -113,11 +113,11 @@ class JSONRenderer implements RendererInterface
 
         $content = [];
 
-        if (!empty($this->timestamp)) {
+        if (!empty($this->headerInfo)) {
             $content = [
-                'time' => $this->timestamp['time'],
-                'file' => $this->timestamp['file'],
-                'line' => $this->timestamp['line'],
+                'time' => $this->headerInfo->getTimestamp(),
+                'file' => $this->headerInfo->getFile(),
+                'line' => $this->headerInfo->getLine(),
             ];
         }
 
@@ -137,16 +137,12 @@ class JSONRenderer implements RendererInterface
     /**
      * Add the log header to the output.
      *
-     * @param array $headerInfo
+     * @param TraceLog $headerInfo
      * @return void
      */
-    public function header(array $headerInfo): void
+    public function header(TraceLog $headerInfo): void
     {
-        $this->timestamp = [
-            'time' => trim(explode('Time :', $headerInfo['logTime'])[1]),
-            'file' => trim(explode(':', $headerInfo['fileName'])[1]),
-            'line' => (int) explode(':', $headerInfo['lineNumber'])[1]
-        ];
+        $this->headerInfo = $headerInfo;
     }
 
     /**

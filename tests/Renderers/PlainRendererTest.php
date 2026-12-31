@@ -2,6 +2,7 @@
 
 use PHPUnit\Framework\TestCase;
 use VarDumper\Renderers\PlainRenderer;
+use VarDumper\TraceLog;
 
 /**
  * PlainRenderer Test
@@ -53,11 +54,9 @@ class PlainRendererTest extends TestCase
     {
         $renderer = new PlainRenderer(__DIR__ . '/../output/dump.txt');
 
-        $renderer->header([
-            'logTime' => 'Time : 30-12-2026 09:50:17',
-            'fileName' => 'File : functions.php',
-            'lineNumber' => 'Line : 24',
-        ]);
+        $renderer->header(
+            new TraceLog('30-12-2026 09:50:17', 'functions.php', 24)
+        );
 
         $renderer->flush([
             'array (2) => [',

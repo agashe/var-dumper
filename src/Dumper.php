@@ -7,7 +7,6 @@ use VarDumper\Config;
 use VarDumper\Context;
 use VarDumper\Interfaces\DumperInterface;
 use VarDumper\Interfaces\RendererInterface;
-use VarDumper\Renderers\JSONRenderer;
 
 /**
  * Var Dumper Class

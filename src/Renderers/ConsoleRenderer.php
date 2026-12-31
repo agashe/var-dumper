@@ -3,6 +3,7 @@
 namespace VarDumper\Renderers;
 
 use VarDumper\Interfaces\RendererInterface;
+use VarDumper\TraceLog;
 
 /**
  * Cli Handler Class
@@ -54,15 +55,15 @@ class ConsoleRenderer implements RendererInterface
     /**
      * Add the log header to the output.
      *
-     * @param array $headerInfo
+     * @param TraceLog $headerInfo
      * @return void
      */
-    public function header(array $headerInfo)
+    public function header(TraceLog $headerInfo)
     {
         $this->print(
-            "[ {$headerInfo['logTime']} / " .
-            "{$headerInfo['fileName']} / " .
-            "{$headerInfo['lineNumber']} ]\n\n",
+            "[ Time : {$headerInfo->getTimestamp()} / " .
+            "File : {$headerInfo->getFile()} / " .
+            "Line : {$headerInfo->getLine()} ]\n\n",
             $this->colors['header']
         );
     }

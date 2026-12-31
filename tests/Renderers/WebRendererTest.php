@@ -2,6 +2,7 @@
 
 use PHPUnit\Framework\TestCase;
 use VarDumper\Renderers\WebRenderer;
+use VarDumper\TraceLog;
 
 /**
  * WebRenderer Test
@@ -19,11 +20,9 @@ class WebRendererTest extends TestCase
 
         ob_start();
 
-        $renderer->header([
-            'logTime' => 'Time : 30-12-2026 09:50:17',
-            'fileName' => 'File : functions.php',
-            'lineNumber' => 'Line : 24',
-        ]);
+        $renderer->header(
+            new TraceLog('30-12-2026 09:50:17', 'functions.php', 24)
+        );
 
         $renderer->flush([
             'string (11) => "Hello World"'

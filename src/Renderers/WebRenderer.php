@@ -3,6 +3,7 @@
 namespace VarDumper\Renderers;
 
 use VarDumper\Interfaces\RendererInterface;
+use VarDumper\TraceLog;
 
 /**
  * Web Renderer Class
@@ -186,14 +187,15 @@ class WebRenderer implements RendererInterface
     /**
      * Add the log header to the output.
      *
-     * @param array $headerInfo
+     * @param TraceLog $headerInfo
      * @return void
      */
-    public function header(array $headerInfo)
+    public function header(TraceLog $headerInfo)
     {
-        $header = $this->convertToHtml("[ {$headerInfo['logTime']} / " .
-            "{$headerInfo['fileName']} / " .
-            "{$headerInfo['lineNumber']} ]",
+        $header = $this->convertToHtml(
+            "[ Time : {$headerInfo->getTimestamp()} / " .
+            "File : {$headerInfo->getFile()} / " .
+            "Line : {$headerInfo->getLine()} ]",
             $this->colors['header']
         );
 
