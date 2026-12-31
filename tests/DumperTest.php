@@ -1,7 +1,9 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
+use VarDumper\Config;
 use VarDumper\Dumper;
+use VarDumper\Renderers\PlainRenderer;
 
 /**
  * Var Dumper Test
@@ -130,6 +132,7 @@ class DumperTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        dump_to_file("unknown_file");
+
+        (new Dumper(new PlainRenderer('unknown'), new Config()))->dump();
     }
 }

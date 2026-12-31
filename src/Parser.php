@@ -345,32 +345,6 @@ class Parser implements ParserInterface
     }
 
     /**
-     * Get header info.
-     *
-     * @return array
-     */
-    public function getHeaderInfo()
-    {
-        $debugBacktrace = debug_backtrace(
-            DEBUG_BACKTRACE_PROVIDE_OBJECT | DEBUG_BACKTRACE_IGNORE_ARGS,
-            2
-        );
-
-        return [
-            'logTime' => 'Time : ' . date('d-m-Y h:i:s'),
-            'lineNumber' => 'Line : ' . $debugBacktrace[1]['line'],
-            'fileName' => 'File : ' . substr(
-                $debugBacktrace[1]['file'],
-                -1 * (
-                    strlen($debugBacktrace[1]['file']) -
-                    strrpos($debugBacktrace[1]['file'], '/', -1)
-                    -1
-                )
-            )
-        ];
-    }
-
-    /**
      * Get final output.
      *
      * @return array

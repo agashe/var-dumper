@@ -4,6 +4,7 @@ namespace VarDumper;
 
 use VarDumper\Parser;
 use VarDumper\Config;
+use VarDumper\Context;
 use VarDumper\Interfaces\DumperInterface;
 use VarDumper\Interfaces\RendererInterface;
 use VarDumper\Renderers\JSONRenderer;
@@ -36,6 +37,11 @@ class Dumper implements DumperInterface
     protected Config $config;
 
     /**
+     * @var Context $context
+     */
+    protected Context $context;
+
+    /**
      * Var Dumper Constructor.
      *
      * @param RendererInterface $renderer
@@ -46,6 +52,7 @@ class Dumper implements DumperInterface
         $this->renderer = $renderer;
         $this->config = $config;
 
+        $this->context = new Context();
         $this->parser = new Parser($config);
     }
 
@@ -58,25 +65,15 @@ class Dumper implements DumperInterface
      * @return void
      */
     public function dump(
-        array $variables,
+        array $variables = [],
         string $filePath = ''
     ) {
         if (empty($variables)) {
             $variables[] = null;
         }
 
-        // we don't print log headers for JSON !! instead we use timestamps
-        // inside the dump block
-        if ($this->renderer instanceof JSONRenderer) {
-            $this->config->setHeader(false);
-
-            $this->renderer->createTimestamp(
-                $this->parser->getHeaderInfo()
-            );
-        }
-
         if ($this->config->getHeader()) {
-            $this->renderer->header($this->parser->getHeaderInfo());
+            $this->renderer->header($this->context->getTraceLog());
         }
 
         foreach ($variables as $variable) {

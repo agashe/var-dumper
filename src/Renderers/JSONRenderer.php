@@ -39,6 +39,7 @@ class JSONRenderer implements RendererInterface
         }
 
         $this->jsonPath = $jsonPath;
+        $this->timestamp = [];
     }
 
     /**
@@ -49,15 +50,13 @@ class JSONRenderer implements RendererInterface
      */
     public function flush(array $output): void
     {
-        $newContent = [];
-        $oldContent = json_decode(file_get_contents($this->jsonPath), true);
-
         $key = '';
         $data = [];
         $blocks = [];
+        $content = [];
         $blocksContent = [];
 
-        foreach ($output as $i => $line) {
+        foreach ($output as $line) {
             if (strpos($line, '=>') !== false) {
                 $parts = explode('=>', $line, 2);
                 $key = strval(trim($parts[0]));
@@ -112,20 +111,26 @@ class JSONRenderer implements RendererInterface
             }
         }
 
-        // generate unique key for the dump
-        $key = substr(md5(serialize($this->timestamp) . rand(1, 1000)), 0, 7);
+        $content = [];
 
-        $newContent['dump_' . $key] = [
-            'timestamp' => $this->timestamp,
-            'data' => $data,
-        ];
+        if (!empty($this->timestamp)) {
+            $content = [
+                'time' => $this->timestamp['time'],
+                'file' => $this->timestamp['file'],
+                'line' => $this->timestamp['line'],
+            ];
+        }
+
+        $content['data'] = $data;
 
         file_put_contents(
             $this->jsonPath,
-            json_encode(
-                array_merge(($oldContent ?? []), $newContent),
-                JSON_PRETTY_PRINT|JSON_FORCE_OBJECT
-            )
+            json_encode($content, JSON_UNESCAPED_SLASHES|
+                JSON_UNESCAPED_UNICODE|
+                JSON_INVALID_UTF8_SUBSTITUTE|
+                JSON_FORCE_OBJECT
+            ) . "\n",
+            FILE_APPEND | LOCK_EX
         );
     }
 
@@ -137,7 +142,11 @@ class JSONRenderer implements RendererInterface
      */
     public function header(array $headerInfo): void
     {
-        return;
+        $this->timestamp = [
+            'time' => trim(explode('Time :', $headerInfo['logTime'])[1]),
+            'file' => trim(explode(':', $headerInfo['fileName'])[1]),
+            'line' => (int) explode(':', $headerInfo['lineNumber'])[1]
+        ];
     }
 
     /**
@@ -175,20 +184,5 @@ class JSONRenderer implements RendererInterface
     private function removeQuotes(string $val): string
     {
         return str_replace(['"', "'"], '', $val);
-    }
-
-    /**
-     * Create timestamp.
-     *
-     * @param array $headerInfo
-     * @return void
-     */
-    public function createTimestamp(array $headerInfo): void
-    {
-        $this->timestamp = [
-            'time' => trim(explode('Time :', $headerInfo['logTime'])[1]),
-            'file' => trim(explode(':', $headerInfo['fileName'])[1]),
-            'line' => (int) explode(':', $headerInfo['lineNumber'])[1]
-        ];
     }
 }

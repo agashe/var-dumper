@@ -112,7 +112,7 @@ class ParserTest extends TestCase
         $this->assertSame(
             [
                 file_get_contents(__DIR__ . "/results/long.txt"),
-                file_get_contents(__DIR__ . "/results/test.txt"),
+                file_get_contents(__DIR__ . "/results/test.html.txt"),
             ],
             $this->parser->getOutput()
         );
@@ -562,7 +562,7 @@ class ParserTest extends TestCase
     public function testDumpResources(): void
     {
         foreach ([
-            fopen(__DIR__ . '/results/cli.txt', 'r')
+            fopen(__DIR__ . '/input/long.txt', 'r')
         ] as $variable) {
             $this->parser->process($variable);
         }
@@ -578,7 +578,7 @@ class ParserTest extends TestCase
                 '    mode => "r"',
                 '    unread_bytes => 0',
                 '    seekable => true',
-                '    uri => "' . __DIR__ . '/results/cli.txt"',
+                '    uri => "' . __DIR__ . '/input/long.txt"',
                 '    [options] array (0) => []',
                 '}',
             ],

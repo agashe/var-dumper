@@ -62,7 +62,7 @@ class ConsoleRenderer implements RendererInterface
         $this->print(
             "[ {$headerInfo['logTime']} / " .
             "{$headerInfo['fileName']} / " .
-            "{$headerInfo['lineNumber']} ] \n\n",
+            "{$headerInfo['lineNumber']} ]\n\n",
             $this->colors['header']
         );
     }
@@ -77,10 +77,10 @@ class ConsoleRenderer implements RendererInterface
     public function print($content, $color = '')
     {
         // detect terminal colors !!!
-        if (!stream_isatty(STDOUT) ||
+        if (!isset($_SERVER['FORCE_COLOR']) && (!stream_isatty(STDOUT) ||
             isset($_SERVER['NO_COLOR']) ||
             empty($color)
-        ) {
+        )) {
             print $content;
         } else {
             print "\033[{$color}m{$content}\033[0m";
