@@ -15,4 +15,11 @@ interface ParserInterface
      * @return void
      */
     public function process($variable, $key = '');
+
+    /**
+     * Get final output.
+     *
+     * @return array
+     */
+    public function getOutput();
 }

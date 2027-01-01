@@ -97,4 +97,28 @@ class JSONRendererTest extends TestCase
             file_get_contents(__DIR__ . '/../output/dump.json')
         );
     }
+
+    /**
+     * Test JSON renderer will throw exception if the dump file is not found.
+     *
+     * @return void
+     */
+    public function testJSONRendererWillThrowExceptionIfFileIsNotFound(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new JSONRenderer('unknown');
+    }
+
+    /**
+     * Test JSON renderer will throw exception if the file is not of type JSON.
+     *
+     * @return void
+     */
+    public function testJsonRendererWillThrowExceptionIfFileIsNotJson(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new JSONRenderer(__FILE__);
+    }
 }

@@ -14,13 +14,6 @@ use VarDumper\Interfaces\RendererInterface;
 class Dumper implements DumperInterface
 {
     /**
-     * @var string VarDumper output types
-     */
-    public const VAR_DUMPER_OUTPUT_CLI = 'cli';
-    public const VAR_DUMPER_OUTPUT_WEB = 'web';
-    public const VAR_DUMPER_OUTPUT_FILE = 'file';
-
-    /**
      * @var RendererInterface $renderer
      */
     protected RendererInterface $renderer;
@@ -60,17 +53,10 @@ class Dumper implements DumperInterface
      * on the desired stream (Web / CLI / File).
      *
      * @param array $variables
-     * @param string $filePath
      * @return void
      */
-    public function dump(
-        array $variables = [],
-        string $filePath = ''
-    ) {
-        if (empty($variables)) {
-            $variables[] = null;
-        }
-
+    public function dump(array $variables)
+    {
         if ($this->config->getHeader()) {
             $this->renderer->header($this->context->getTraceLog());
         }

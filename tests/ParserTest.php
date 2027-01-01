@@ -123,22 +123,93 @@ class ParserTest extends TestCase
      *
      * @return void
      */
-    // public function testDumpNonUTF8Strings(): void
-    // {
-    //     foreach ([
-    //         "\x00\x01\x02\x03\x04\x05",
-    //         "\xFF\xFE\xFD\xFC",
-    //         "\x89PNG\x1A"
-    //     ] as $variable) {
-    //         $this->parser->process($variable);
-    //     }
+    public function testDumpNonUTF8Strings(): void
+    {
+        foreach ([
+            "\x00\x01\x02\x03\x04\x05",
+            "\xFF\xFE\xFD\xFC",
+            "\x89PNG\x1A"
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
 
-    //     $this->assertSame(
-    //         [
-    //         ],
-    //         $this->parser->getOutput()
-    //     );
-    // }
+        $this->assertSame(
+            [
+                'Binary Data (6) => "0x000102030405"',
+                'Binary Data (4) => "0xfffefdfc"',
+                'Binary Data (5) => "0x89504e471a"',
+            ],
+            $this->parser->getOutput()
+        );
+    }
+
+    /**
+     * Test dump different numeric bases.
+     *
+     * @return void
+     */
+    public function testDumpDifferentNumericBases(): void
+    {
+        foreach ([
+            '0b101010',
+            '0b11110000',
+            '0B10000001',
+
+            '0o755',
+            '0o644',
+            '0O777',
+
+            '0x1A2B3C',
+            '0xFF00AA',
+            '0XDEADBEEF',
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
+
+        $this->assertSame(
+            [
+                'Binary (8) => "0b101010"',
+                'Binary (10) => "0b11110000"',
+                'Binary (10) => "0B10000001"',
+                'Octal (5) => "0o755"',
+                'Octal (5) => "0o644"',
+                'Octal (5) => "0O777"',
+                'Hexadecimal (8) => "0x1A2B3C"',
+                'Hexadecimal (8) => "0xFF00AA"',
+                'Hexadecimal (10) => "0XDEADBEEF"',
+            ],
+            $this->parser->getOutput()
+        );
+    }
+
+    /**
+     * Test dump Base64.
+     *
+     * @return void
+     */
+    public function testDumpBase64(): void
+    {
+        foreach ([
+            'SGVsbG8gV29ybGQ=',                   // Hello World
+            'V2VsY29tZSB0byBTaWdtYVBIUA==',       // Welcome to SigmaPHP
+            'VGhpcyBpcyBhIHRlc3Qgc3RyaW5n',       // This is a test string
+            'UGhQIGlzIGEgcG9wdWxhciBsYW5ndWFnZQ==', // PHP is a popular language
+            'QmFzZTY0IGVuY29kaW5nIGluIFBIUA==',   // Base64 encoding in PHP
+        ] as $variable) {
+            $this->parser->process($variable);
+        }
+
+        $this->assertSame(
+            [
+                'Base64 (16) => "SGVsbG8gV29ybGQ="',
+                'Base64 (28) => "V2VsY29tZSB0byBTaWdtYVBIUA=="',
+                'Base64 (28) => "VGhpcyBpcyBhIHRlc3Qgc3RyaW5n"',
+                'Base64 (36) => "UGhQIGlzIGEgcG9wdWxhciBsYW5ndWFnZQ=="',
+                'Base64 (32) => "QmFzZTY0IGVuY29kaW5nIGluIFBIUA=="',
+            ],
+            $this->parser->getOutput()
+        );
+    }
 
     /**
      * Test dump numeric.
@@ -252,7 +323,6 @@ class ParserTest extends TestCase
             $value ?? null,
             $array['missing'] ?? null,
             $object->missing ?? null,
-            filter_var('', FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE),
             filter_var('invalid', FILTER_VALIDATE_BOOLEAN,
                 FILTER_NULL_ON_FAILURE),
             $nullableValue = null,
@@ -269,7 +339,6 @@ class ParserTest extends TestCase
                 'NULL',
                 'NULL',
                 'NULL',
-                'boolean => false',
                 'NULL',
                 'NULL',
                 'NULL',
@@ -412,12 +481,12 @@ class ParserTest extends TestCase
             '/^\d{4}-\d{2}-\d{2}$/',
             '/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/',
             '/^https?:\/\/[^\s]+$/',
-            '/^[a-zA-Z0-9_-]{3,16}$/',
+            '/^[a-zA-Z0-9_-]{3,16}$/m',
             '/^\+?[0-9]{10,15}$/',
-            '/^[A-Z]{2,3}\d{3,6}$/',
+            '/^[A-Z]{2,3}\d{3,6}$/x',
             '/\b\d{1,2}\/\d{1,2}\/\d{4}\b/',
             '/<([a-z][a-z0-9]*)\b[^>]*>.*?<\/\1>/',
-            '/^[a-f0-9-]{36}$/',
+            '/^[a-f0-9-]{36}$/i',
         ] as $variable) {
             $this->parser->process($variable);
         }
@@ -429,12 +498,12 @@ class ParserTest extends TestCase
                 'RegExp (50) =>' .
                     ' /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/',
                 'RegExp (21) => /^https?:\/\/[^\s]+$/',
-                'RegExp (23) => /^[a-zA-Z0-9_-]{3,16}$/',
+                'RegExp (24) => /^[a-zA-Z0-9_-]{3,16}$/m',
                 'RegExp (19) => /^\+?[0-9]{10,15}$/',
-                'RegExp (21) => /^[A-Z]{2,3}\d{3,6}$/',
+                'RegExp (22) => /^[A-Z]{2,3}\d{3,6}$/x',
                 'RegExp (29) => /\b\d{1,2}\/\d{1,2}\/\d{4}\b/',
                 'RegExp (36) => /<([a-z][a-z0-9]*)\b[^>]*>.*?<\/\1>/',
-                'RegExp (17) => /^[a-f0-9-]{36}$/',
+                'RegExp (18) => /^[a-f0-9-]{36}$/i',
             ],
             $this->parser->getOutput()
         );
@@ -469,11 +538,11 @@ class ParserTest extends TestCase
                 'Date/Time (19) => "2026-12-29T14:30:00"',
                 'Date/Time (25) => "2026-12-29T14:30:00+04:00"',
                 'Date/Time (20) => "2026-12-29T10:30:00Z"',
-                'string (10) => "29/12/2026"',
+                'Date/Time (10) => "29/12/2026"',
                 'Date/Time (19) => "12/29/2026 02:30 PM"',
-                'string (26) => "Tuesday, December 29, 2026"',
+                'Date/Time (26) => "Tuesday, December 29, 2026"',
                 'Date/Time (26) => "2026-12-29 14:30:00.123456"',
-                'string (37) => "2026-12-29T14:30:00+04:00[Asia/Dubai]"',
+                'Date/Time (37) => "2026-12-29T14:30:00+04:00[Asia/Dubai]"',
             ],
             $this->parser->getOutput()
         );

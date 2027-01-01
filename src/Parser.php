@@ -80,7 +80,19 @@ class Parser implements ParserInterface
 
                     break;
                 }
-                else if (preg_match("/^\/[\s\S]+\/$/", $variableValue) !== 0) {
+                // in case of invalid / non-utf8 characters
+                else if (preg_match(
+                    '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',
+                    $variableValue) || !preg_match("//u", $variableValue)
+                ) {
+                    $variableType = 'Binary Data (' . strlen($variable) . ')';
+                    $variableValue = "0x" . bin2hex($variableValue);
+                }
+                else if (preg_match(
+                        "/^\/[\s\S]+\/[imsxADSUXJu]*$/",
+                        $variableValue
+                    ) !== 0
+                ) {
                     $variableType = 'RegExp (' . strlen($variable) . ')';
                     $line = "{$variableType} => {$variableValue}";
 
@@ -95,12 +107,24 @@ class Parser implements ParserInterface
                 else if (filter_var($variableValue, FILTER_VALIDATE_EMAIL)) {
                     $variableType = 'Email (' . strlen($variable) . ')';
                 }
-                else if (strtotime($variableValue) !== false && (
-                    strpos($variableValue, '-') !== false ||
-                    strpos($variableValue, '/') !== false ||
-                    strpos($variableValue, ':') !== false
-                )) {
+                else if ($this->validateDatetime($variableValue)) {
                     $variableType = 'Date/Time (' . strlen($variable) . ')';
+                }
+                else if (preg_match('/^0[bB][01]+$/', $variableValue)) {
+                    $variableType = 'Binary (' . strlen($variable) . ')';
+                }
+                else if (preg_match('/^0[oO][0-7]+$/', $variableValue)) {
+                    $variableType = 'Octal (' . strlen($variable) . ')';
+                }
+                else if (preg_match('/^0[xX][0-9A-F]+$/i', $variableValue)) {
+                    $variableType = 'Hexadecimal (' . strlen($variable) . ')';
+                }
+                else if (
+                    (base64_decode($variableValue, true) !== false) &&
+                    (base64_encode(base64_decode($variableValue))
+                        === $variableValue)
+                ) {
+                    $variableType = 'Base64 (' . strlen($variable) . ')';
                 }
                 else {
                     if (empty($key) && ($key !== 0)) {
@@ -133,6 +157,16 @@ class Parser implements ParserInterface
         if (!empty(trim($line))) {
             $this->output[] = $this->getIndentation() . $line;
         }
+    }
+
+    /**
+     * Get final output.
+     *
+     * @return array
+     */
+    public function getOutput()
+    {
+        return $this->output;
     }
 
     /**
@@ -345,12 +379,51 @@ class Parser implements ParserInterface
     }
 
     /**
-     * Get final output.
+     * Check if the value is a valid datetime.
      *
-     * @return array
+     * @param string $value
+     * @return bool
      */
-    public function getOutput()
+    protected function validateDatetime(string $value)
     {
-        return $this->output;
+        if (strtotime($value) !== false) {
+            return true;
+        }
+
+        $patterns = [
+            '/^\d{2}:\d{2}$/', // HH:MM
+            '/^\d{2}:\d{2}:\d{2}$/', // HH:MM:SS
+            '/^(0[1-9]|1[0-2]):[0-5]\d$/', // 12-hour HH:MM
+            '/^(0[1-9]|1[0-2]):[0-5]\d (AM|PM)$/i', // 12-hour HH:MM AM/PM
+            '/^([01]\d|2[0-3]):[0-5]\d$/', // 24-hour HH:MM
+            '/^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/', // 24-hour HH:MM:SS
+            '/^\d{4}-\d{2}-\d{2}$/', // YYYY-MM-DD
+            '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', // YYYY-MM-DD HH:MM
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', // ISO 8601 UTC
+            '/^[0-9]{10}$/', // Unix timestamp (seconds)
+            '/^\d{4}-\d{2}-\d{2}$/', // ISO date
+            '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', // YYYY-MM-DD HH:MM:SS
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/', // ISO 8601 datetime
+            // ISO 8601 with timezone offset
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/',
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', // ISO 8601 UTC
+            '/^\d{2}\/\d{2}\/\d{4}$/', // DD/MM/YYYY or MM/DD/YYYY
+            // MM/DD/YYYY HH:MM AM/PM
+            '/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} (AM|PM)$/i',
+            // Weekday, Month DD, YYYY
+            '/^[A-Za-z]+, [A-Za-z]+ \d{1,2}, \d{4}$/',
+            // Weekday, Month DD, YYYY
+            '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{1,6}$/',
+            // ISO 8601 with timezone and region
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}\[[\w\/]+\]$/',
+        ];
+
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

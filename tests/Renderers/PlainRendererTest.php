@@ -97,4 +97,16 @@ class PlainRendererTest extends TestCase
             file_get_contents(__DIR__ . '/../output/dump.txt')
         );
     }
+
+    /**
+     * Test plain renderer will throw exception if the dump file is not found.
+     *
+     * @return void
+     */
+    public function testPlainRendererWillThrowExceptionIfFileIsNotFound(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new PlainRenderer('unknown');
+    }
 }

@@ -12,11 +12,7 @@ interface DumperInterface
      * on the desired stream (Web / CLI / File).
      *
      * @param array $variables
-     * @param string $filePath
      * @return void
      */
-    public function dump(
-        array $variables,
-        string $filePath = ''
-    );
+    public function dump(array $variables);
 }
