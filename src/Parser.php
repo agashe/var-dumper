@@ -2,6 +2,7 @@
 
 namespace VarDumper;
 
+use SplObjectStorage;
 use VarDumper\Interfaces\ParserInterface;
 
 /**
@@ -25,6 +26,11 @@ class Parser implements ParserInterface
     protected Config $config;
 
     /**
+     * @var SplObjectStorage $objectsStorage - track object references
+     */
+    protected SplObjectStorage $objectsStorage;
+
+    /**
      * Parser Constructor.
      *
      * @param Config $config
@@ -34,6 +40,7 @@ class Parser implements ParserInterface
         $this->output = [];
         $this->indentation = 0;
         $this->config = $config;
+        $this->objectsStorage = new SplObjectStorage();
     }
 
     /**
@@ -141,9 +148,24 @@ class Parser implements ParserInterface
                 $line = "{$variableType} => {$variableValue}";
                 break;
             case 'array':
+                if (json_encode($variable) === false
+                    && json_last_error() === JSON_ERROR_RECURSION
+                ) {
+                    throw new \RuntimeException(
+                        "Circular references was detected"
+                    );
+                }
+
                 $this->processArray($variableValue, $key);
                 break;
             case 'object':
+                if ($this->objectsStorage->offsetExists($variable)) {
+                    throw new \RuntimeException(
+                        "Circular references was detected"
+                    );
+                }
+
+                $this->objectsStorage->offsetSet($variable);
                 $this->processObject($variableValue, $key);
                 break;
             case 'resource':

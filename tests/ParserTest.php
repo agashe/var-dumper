@@ -942,6 +942,42 @@ class ParserTest extends TestCase
             $this->parser->getOutput()
         );
     }
+
+    /**
+     * Test parser will throw exception in case of circular references
+     * was detected in objects.
+     *
+     * @return void
+     */
+    public function testParserThrowExceptionIfObjectsCircularReferences(): void
+    {
+        $this->expectException(\RuntimeException::class);
+
+        $user = new User();
+        $department = new Department();
+
+        $user->department = $department;
+        $department->manager = $user;
+
+        $this->parser->process($user);
+    }
+
+    /**
+     * Test parser will throw exception in case of circular references
+     * was detected in arrays.
+     *
+     * @return void
+     */
+    public function testParserThrowExceptionIfArraysCircularReferences(): void
+    {
+        $this->expectException(\RuntimeException::class);
+
+        $array = [];
+
+        $array['self'] = &$array;
+
+        $this->parser->process($array);
+    }
 }
 
 /**
@@ -983,4 +1019,14 @@ enum Week
     case Wednesday;
     case Thursday;
     case Friday;
+}
+
+class User
+{
+    public ?Department $department = null;
+}
+
+class Department
+{
+    public ?User $manager = null;
 }
