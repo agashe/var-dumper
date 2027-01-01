@@ -25,14 +25,14 @@ class Context implements ContextInterface
         return new TraceLog(
             date('d-m-Y h:i:s'),
             substr(
-                $debugBacktrace[2]['file'],
+                $debugBacktrace[1]['file'],
                 -1 * (
-                    strlen($debugBacktrace[2]['file']) -
-                    strrpos($debugBacktrace[2]['file'], '/', -1)
+                    strlen($debugBacktrace[1]['file']) -
+                    strrpos($debugBacktrace[1]['file'], '/', -1)
                     -1
                 )
             ),
-            $debugBacktrace[2]['line']
+            $debugBacktrace[1]['line']
         );
     }
 }

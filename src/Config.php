@@ -40,6 +40,11 @@ class Config
     protected bool $hash = true;
 
     /**
+     * @var array $secrets - list of sensitive fields, that should be masked
+     */
+    protected array $secrets = [];
+
+    /**
      * Depth setter.
      *
      * @param int $value
@@ -163,5 +168,26 @@ class Config
     public function getHash(): bool
     {
         return $this->hash;
+    }
+
+    /**
+     * Secrets setter.
+     *
+     * @param array $value
+     * @return void
+     */
+    public function setSecrets(array $value): void
+    {
+        $this->secrets = $value;
+    }
+
+    /**
+     * Secrets getter.
+     *
+     * @return array
+     */
+    public function getSecrets(): array
+    {
+        return $this->secrets;
     }
 }

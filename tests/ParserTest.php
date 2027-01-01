@@ -944,6 +944,40 @@ class ParserTest extends TestCase
     }
 
     /**
+     * Test dump secrets.
+     *
+     * @return void
+     */
+    public function testDumpSecrets(): void
+    {
+        $config = new Config();
+        $config->setHash(false);
+        $config->setSecrets(['arr']);
+
+        $parser = new Parser($config);
+
+        $foo = ['arr' => ['secrets']];
+
+        $bar = new Bar();
+        $bar->arr = ['more secrets'];
+
+        $parser->process($foo);
+        $parser->process($bar);
+
+        $this->assertSame(
+            [
+                'array (1) => [',
+                '    arr => "*****"',
+                ']',
+                'object (Bar) # (1) => {',
+                '    arr => "*****"',
+                '}',
+            ],
+            $parser->getOutput()
+        );
+    }
+
+    /**
      * Test parser will throw exception in case of circular references
      * was detected in objects.
      *

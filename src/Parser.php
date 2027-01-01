@@ -52,15 +52,29 @@ class Parser implements ParserInterface
      */
     public function process($variable, $key = '')
     {
-        // in case of arrays / objects we print the item's key
-        // instead of the type
-        $variableType = (!empty($key) || ($key === 0)) ?
-            $key : gettype($variable);
-
         $variableValue = $variable;
+        $type = gettype($variable);
+        $variableType =  '';
         $line = '';
 
-        switch (gettype($variable)) {
+        // in case of arrays / objects we print the item's key
+        // instead of the type
+        //
+        // also, in case the item is defined by a key and that key is a secret
+        // value we should hide it, and of course will also override its type
+        // to text!
+        if ((!empty($key) || ($key === 0))) {
+            $variableType = $key;
+
+            if (in_array($key, $this->config->getSecrets())) {
+                $variableValue = '*****';
+                $type = 'string';
+            }
+        } else {
+            $variableType = $type;
+        }
+
+        switch ($type) {
             case 'integer':
             case 'float':
             case 'double':
